@@ -96,7 +96,7 @@
   </footer>
 
   <script>
-    // Kendi eğittiğin / hazırladığın model bilgi tabanı ve ağırlık kuralları
+    // Dahili yedek model bilgi tabanı (model.json yüklenemezse veya boşsa devreye girer)
     const YEREL_MODEL_BILGI_BANKASI = [
       {
         id: "p0300_tekleme",
@@ -169,6 +169,52 @@
       "vites", "akü", "marş", "şarj", "egzoz", "turbo", "lastik", "süspansiyon", "klima"
     ];
 
+    let hariciModelBankasi = [];
+
+    async function yerelModeliYukle() {
+      try {
+        const res = await fetch('./model.json');
+        if (!res.ok) throw new Error('model.json okunamadı');
+        const veri = await res.json();
+        if (Array.isArray(veri) && veri.length > 0) {
+          hariciModelBankasi = veri;
+        }
+      } catch (err) {
+        console.warn('Dış model.json yüklenemedi, dahili kurallar kullanılıyor:', err);
+      }
+    }
+
+    yerelModeliYukle();
+
+    function kayitPuaniniHesapla(kayit, kucukMetin) {
+      let puan = 0;
+
+      if (kayit.agirlikli_kelimeler && typeof kayit.agirlikli_kelimeler === "object") {
+        for (const [kelime, agirlik] of Object.entries(kayit.agirlikli_kelimeler)) {
+          if (kucukMetin.includes(kelime.toLowerCase())) {
+            puan += Number(agirlik) || 1;
+          }
+        }
+      }
+
+      if (Array.isArray(kayit.anahtarlar)) {
+        for (const anahtar of kayit.anahtarlar) {
+          const k = String(anahtar).toLowerCase();
+          if (kucukMetin.includes(k)) {
+            puan += k.includes(" ") ? 3 : 2;
+          }
+        }
+      }
+
+      return puan;
+    }
+
+    function kayitKelimeEslesiyorMu(kayit, kucukMetin) {
+      const agirlikKelimeleri = kayit.agirlikli_kelimeler ? Object.keys(kayit.agirlikli_kelimeler) : [];
+      const anahtarKelimeler = Array.isArray(kayit.anahtarlar) ? kayit.anahtarlar : [];
+      return [...agirlikKelimeleri, ...anahtarKelimeler].some(k => kucukMetin.includes(String(k).toLowerCase()));
+    }
+
     function yerelOtoUstaModeli(metin, hasImage = false) {
       const temiz = (metin || "").trim();
       const kucuk = temiz.toLowerCase();
@@ -177,26 +223,24 @@
         return "[RISK:DUSUK]\nLütfen aracınızdaki belirtiyi veya OBD-II kodunu yazın.";
       }
 
+      const aktifBanka = hariciModelBankasi.length > 0
+        ? hariciModelBankasi
+        : YEREL_MODEL_BILGI_BANKASI;
+
       const aracIlgiliMi =
         OTOMOTIV_IPUCLARI.some(kelime => kucuk.includes(kelime)) ||
-        YEREL_MODEL_BILGI_BANKASI.some(kural => kural.anahtarlar.some(a => kucuk.includes(a))) ||
+        aktifBanka.some(kayit => kayitKelimeEslesiyorMu(kayit, kucuk)) ||
         hasImage;
 
       if (!aracIlgiliMi) {
         return "[RISK:DUSUK]\nBen yalnızca araç arızaları, OBD-II kodları ve oto bakım konularında yardımcı olabilirim. Aracınızla ilgili bir sorun varsa memnuniyetle incelerim.";
       }
 
-      // Ağırlıklı eşleşme puanı hesapla
       let enIyiEslesme = null;
       let enYuksekPuan = 0;
 
-      for (const kayit of YEREL_MODEL_BILGI_BANKASI) {
-        let puan = 0;
-        for (const anahtar of kayit.anahtarlar) {
-          if (kucuk.includes(anahtar)) {
-            puan += anahtar.includes(" ") ? 3 : 2;
-          }
-        }
+      for (const kayit of aktifBanka) {
+        const puan = kayitPuaniniHesapla(kayit, kucuk);
         if (puan > enYuksekPuan) {
           enYuksekPuan = puan;
           enIyiEslesme = kayit;
@@ -208,20 +252,27 @@
           ? "\n- *Not:* Eklenen görsel için yerel model metin/OBD belirtilerini esas aldı; ikaz ışığı veya parça detayı varsa metinde de belirtin."
           : "";
 
-        return `${enIyiEslesme.risk}
-### ${enIyiEslesme.baslik}
+        const nedenlerListesi = Array.isArray(enIyiEslesme.nedenler) && enIyiEslesme.nedenler.length > 0
+          ? enIyiEslesme.nedenler.map(n => `- ${n}`).join("\n")
+          : "- Belirtilen arıza koduna veya belirtiye bağlı sensör/mekanik/elektrik kaynaklı olası nedenler.";
+
+        const kontrollerListesi = Array.isArray(enIyiEslesme.kontroller) && enIyiEslesme.kontroller.length > 0
+          ? enIyiEslesme.kontroller.map(k => `- ${k}`).join("\n")
+          : "- İkaz ışıklarını, sıvı seviyelerini ve belirtinin ortaya çıktığı koşulları gözlemleyin.";
+
+        return `${enIyiEslesme.risk || "[RISK:ORTA]"}
+### ${enIyiEslesme.baslik || "Arıza Teşhisi"}
 
 **Olası Nedenler:**
-${enIyiEslesme.nedenler.map(n => `- ${n}`).join("\n")}
+${nedenlerListesi}
 
 **Sürücünün Kontrol Edebilecekleri:**
-${enIyiEslesme.kontroller.map(k => `- ${k}`).join("\n")}${gorselNotu}
+${kontrollerListesi}${gorselNotu}
 
 **Çözüm ve Tahmini İşlem:**
-- ${enIyiEslesme.cozum}`;
+- ${enIyiEslesme.cozum || "Detaylı diagnostik kontrol için uzman servise başvurun."}`;
       }
 
-      // Genel otomotiv fallback yanıtı
       const yuksekAcil = ["duman", "yanık", "koku", "fren tutmuyor", "yağ lambası", "hararet"]
         .some(w => kucuk.includes(w));
       const riskEtiketi = yuksekAcil ? "[RISK:YUKSEK]" : "[RISK:ORTA]";
