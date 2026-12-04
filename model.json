@@ -1,0 +1,16 @@
+import json
+
+# 1. Kendi eğitim/kural örneklerin
+veri_seti = [
+    {
+        "id": "p0171_fakir_karisim",
+        "risk": "[RISK:ORTA]",
+        "baslik": "P0171 / Sistem Çok Fakir (Bank 1)",
+        "agirlikli_kelimeler": {"p0171": 5, "fakir": 4, "hava": 2, "maf": 3, "vakum": 3},
+        "nedenler": ["Emiş manifoldu veya vakum hortumu kaçağı", "Kirli/arızalı MAF sensörü", "Yakıt pompası veya enjektör basınç düşüklüğü"],
+        "kontroller": ["Rölantide hava emiş hortumlarında çatlak/kaçak kontrolü yapın", "Hava filtresinin durumuna bakın"],
+        "cozum": "Yakıt trim değerlerini (STFT/LTFT) OBD ile inceleyip hava kaçağı ve MAF sensörünü test ettirin."
+    }
+]
+
+print(json.dumps(veri_seti, ensure_ascii=False, indent=2))
