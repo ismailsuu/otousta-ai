@@ -1,4 +1,4 @@
-const CACHE_NAME = 'otousta-ai-v1';
+const CACHE_NAME = 'otousta-ai-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -25,11 +25,6 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Gemini API isteklerini önbelleğe alma, doğrudan ağdan çek
-  if (event.request.url.includes('generativelanguage.googleapis.com')) {
-    return;
-  }
-
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       return cachedResponse || fetch(event.request);
