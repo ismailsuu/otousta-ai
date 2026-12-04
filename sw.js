@@ -1,9 +1,10 @@
-const CACHE_NAME = 'otousta-ai-v2';
+const CACHE_NAME = 'otousta-ai-v3';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icon.svg'
+  './icon.svg',
+  './model.json'
 ];
 
 self.addEventListener('install', (event) => {
