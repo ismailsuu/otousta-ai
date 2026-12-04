@@ -1,1 +1,19 @@
-
+{
+  "name": "OtoUsta AI - Araba Arıza Asistanı",
+  "short_name": "OtoUsta AI",
+  "description": "Yapay zeka destekli otomobil arıza teşhis, OBD-II kod çözümleme ve araç bakım asistanı.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090d16",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
