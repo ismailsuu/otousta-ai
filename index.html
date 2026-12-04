@@ -1,1 +1,310 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>OtoUsta AI | Araba Arıza & Teşhis Asistanı</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="OtoUsta AI" />
+  
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
 
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    body { background-color: #090d16; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+    .prose ul { list-style-type: disc; padding-left: 1.25rem; margin: 0.5rem 0; }
+    .prose ol { list-style-type: decimal; padding-left: 1.25rem; margin: 0.5rem 0; }
+    .prose strong { color: #fb923c; }
+    .prose code { background: #1e293b; padding: 0.15rem 0.35rem; border-radius: 0.25rem; color: #38bdf8; }
+  </style>
+</head>
+<body class="h-[100dvh] flex flex-col overflow-hidden">
+
+  <!-- Üst Menü -->
+  <header class="bg-slate-900/90 border-b border-slate-800 px-4 py-3 flex items-center justify-between shrink-0">
+    <div class="flex items-center gap-2.5">
+      <img src="./icon.svg" alt="OtoUsta AI" class="w-9 h-9 rounded-xl shadow" />
+      <div>
+        <h1 class="font-bold text-base leading-tight">OtoUsta <span class="text-orange-500">AI</span></h1>
+        <p class="text-[11px] text-slate-400">Otomotiv Arıza & OBD-II Uzmanı</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="installBtn" class="hidden bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
+        📲 Yükle
+      </button>
+      <button id="clearBtn" title="Sohbeti Temizle" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-2.5 py-1.5 rounded-lg border border-slate-700">
+        🗑️
+      </button>
+      <button id="apiModalBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-700">
+        🔑 API
+      </button>
+    </div>
+  </header>
+
+  <!-- Çevrimdışı Uyarısı -->
+  <div id="offlineBanner" class="hidden bg-amber-600 text-white text-xs text-center py-1 font-medium">
+    ⚠️ İnternet bağlantısı yok. Geçmiş teşhisleri görüntüleyebilirsiniz.
+  </div>
+
+  <!-- Sohbet Alanı -->
+  <main id="chatContainer" class="flex-1 overflow-y-auto p-4 space-y-4">
+    <div id="welcomeCard" class="max-w-xl mx-auto mt-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+      <h2 class="font-bold text-lg text-white">Aracınızda ne gibi bir belirti var?</h2>
+      <p class="text-xs text-slate-400 leading-relaxed">
+        Arıza lambası ikazlarını, motor seslerini, OBD-II kodlarını (örn. P0300) yazabilir veya gösterge paneli fotoğrafı yükleyebilirsiniz.
+      </p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+        <button onclick="quickAsk('P0300 rastgele tekleme arıza kodu nedir, nasıl çözülür?')" class="text-left p-3 rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/70">
+          📟 <b>P0300 Arıza Kodu</b><br><span class="text-slate-400">Rastgele silindir teklemesi</span>
+        </button>
+        <button onclick="quickAsk('Gaza basınca siyah duman atıyor ve çekiş düştü, sebebi nedir?')" class="text-left p-3 rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/70">
+          💨 <b>Egzozdan Siyah Duman</b><br><span class="text-slate-400">Çekiş düşüklüğü ve yakıt sorunu</span>
+        </button>
+        <button onclick="quickAsk('Frene basınca ön tekerlerden metal sürtme sesi geliyor.')" class="text-left p-3 rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/70">
+          🛑 <b>Frenden Sürtme Sesi</b><br><span class="text-slate-400">Balata ve disk kontrolü</span>
+        </button>
+        <button onclick="quickAsk('Hararet ibresi 100 dereceyi geçti, ne yapmalıyım?')" class="text-left p-3 rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/70">
+          🌡️ <b>Hararet Yükselmesi</b><br><span class="text-slate-400">Acil durum müdahalesi</span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Görsel Önizleme -->
+  <div id="imagePreviewBar" class="hidden px-4 py-2 bg-slate-900 border-t border-slate-800 flex items-center gap-3">
+    <img id="previewImg" class="w-12 h-12 object-cover rounded-lg border border-slate-700" />
+    <span class="text-xs text-slate-300 flex-1">Fotoğraf analize hazır</span>
+    <button onclick="clearImage()" class="text-xs text-rose-400 hover:underline">Kaldır</button>
+  </div>
+
+  <!-- Mesaj Girişi -->
+  <footer class="bg-slate-900 border-t border-slate-800 p-3 shrink-0">
+    <form id="chatForm" class="max-w-3xl mx-auto flex items-end gap-2">
+      <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-slate-300 p-3 rounded-xl border border-slate-700 shrink-0" title="Gösterge veya parça fotoğrafı ekle">
+        📷
+        <input type="file" id="imageInput" accept="image/*" class="hidden" />
+      </label>
+      <textarea id="userInput" rows="1" placeholder="Örn: Sabahları araç geç çalışıyor, marş basıyor ama almıyor..."
+        class="flex-1 bg-slate-950 text-sm text-white placeholder-slate-500 rounded-xl px-3.5 py-3 border border-slate-800 focus:outline-none focus:border-orange-500 resize-none max-h-32"></textarea>
+      <button type="submit" id="sendBtn" class="bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white font-semibold px-4 py-3 rounded-xl text-sm shrink-0">
+        Gönder
+      </button>
+    </form>
+  </footer>
+
+  <!-- API Anahtarı Modalı -->
+  <div id="apiModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-base">🔑 Gemini API Anahtarı</h3>
+        <button onclick="toggleModal(false)" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <p class="text-xs text-slate-400">
+        Google AI Studio'dan aldığınız ücretsiz Gemini API anahtarını girin. Anahtar yalnızca tarayıcınızda (<code class="text-orange-400">localStorage</code>) saklanır.
+      </p>
+      <input type="password" id="apiKeyInput" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-orange-500" />
+      <div class="flex justify-end gap-2">
+        <button onclick="toggleModal(false)" class="px-4 py-2 text-xs rounded-lg bg-slate-800 text-slate-300">İptal</button>
+        <button onclick="saveApiKey()" class="px-4 py-2 text-xs rounded-lg bg-orange-600 hover:bg-orange-500 text-white font-semibold">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // İsterseniz doğrudan kendi anahtarınızı aşağıya yazabilirsiniz (Public repo ise boş bırakın)
+    const DEFAULT_GEMINI_API_KEY = "";
+
+    const SYSTEM_PROMPT = `Sen "OtoUsta AI" adında kıdemli bir otomotiv arıza teşhis uzmanısın.
+GÖREV VE SINIRLAR:
+1. SADECE otomobil, hafif ticari araç arızaları, motor/mekanik/elektrik sorunları, OBD-II arıza kodları, gösterge ikaz lambaları ve araç bakımı hakkında konuş.
+2. Kullanıcı otomobil arızaları dışında (kodlama, yemek, sohbet, tarih, genel kültür vb.) bir soru sorarsa KESİNLİKLE cevaplama ve nazikçe: "Ben yalnızca araç arızaları, OBD-II kodları ve oto bakım konularında yardımcı olabilirim. Aracınızla ilgili bir sorun varsa memnuniyetle incelerim." de.
+3. Her arıza yanıtının EN BAŞINA mutlaka şu üç risk etiketinden birini koy:
+   - [RISK:DUSUK] (Sürüşe engel değil, planlı bakım yeterli)
+   - [RISK:ORTA] (Yakın zamanda servise gidilmeli, zorlanmamalı)
+   - [RISK:YUKSEK] (ACİL DURUM! Aracı hemen durdurun / çekici çağırın, sürüş tehlikeli)
+4. Yanıtlarını Türkçe, anlaşılır maddeler halinde (Olası Nedenler, Sürücünün Kontrol Edebilecekleri, Çözüm ve Tahmini İşlem) formatında ver.`;
+
+    let apiKey = localStorage.getItem('otousta_api_key') || DEFAULT_GEMINI_API_KEY;
+    let chatHistory = JSON.parse(localStorage.getItem('otousta_history') || '[]');
+    let selectedImageBase64 = null;
+    let selectedImageMime = null;
+    let deferredPrompt = null;
+
+    // Service Worker Kaydı (GitHub Pages PWA)
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW hatası:', err));
+      });
+    }
+
+    // PWA Yükleme Butonu
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('installBtn').classList.remove('hidden');
+    });
+
+    document.getElementById('installBtn').addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById('installBtn').classList.add('hidden');
+    });
+
+    // Çevrimdışı Kontrolü
+    function updateOnlineStatus() {
+      document.getElementById('offlineBanner').classList.toggle('hidden', navigator.onLine);
+    }
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+    updateOnlineStatus();
+
+    // Modal Kontrolleri
+    function toggleModal(show) {
+      document.getElementById('apiModal').classList.toggle('hidden', !show);
+      if (show) document.getElementById('apiKeyInput').value = apiKey;
+    }
+    document.getElementById('apiModalBtn').onclick = () => toggleModal(true);
+
+    function saveApiKey() {
+      apiKey = document.getElementById('apiKeyInput').value.trim();
+      localStorage.setItem('otousta_api_key', apiKey);
+      toggleModal(false);
+    }
+
+    // Görsel Seçimi
+    document.getElementById('imageInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        selectedImageMime = file.type;
+        selectedImageBase64 = reader.result.split(',')[1];
+        document.getElementById('previewImg').src = reader.result;
+        document.getElementById('imagePreviewBar').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function clearImage() {
+      selectedImageBase64 = null;
+      selectedImageMime = null;
+      document.getElementById('imageInput').value = '';
+      document.getElementById('imagePreviewBar').classList.add('hidden');
+    }
+
+    // Risk Rozeti Ayrıştırıcı
+    function formatAssistantMessage(text) {
+      let badge = '';
+      let cleanText = text;
+
+      if (text.includes('[RISK:YUKSEK]')) {
+        badge = `<div class="mb-2 px-3 py-1.5 rounded-lg bg-rose-950/90 border border-rose-500/50 text-rose-300 text-xs font-bold">🚨 YÜKSEK RİSK: Aracı zorlamayın / Güvenli yerde durdurun!</div>`;
+        cleanText = text.replace('[RISK:YUKSEK]', '');
+      } else if (text.includes('[RISK:ORTA]')) {
+        badge = `<div class="mb-2 px-3 py-1.5 rounded-lg bg-amber-950/90 border border-amber-500/50 text-amber-300 text-xs font-bold">⚠️ ORTA RİSK: En kısa sürede servise kontrol ettirin.</div>`;
+        cleanText = text.replace('[RISK:ORTA]', '');
+      } else if (text.includes('[RISK:DUSUK]')) {
+        badge = `<div class="mb-2 px-3 py-1.5 rounded-lg bg-emerald-950/90 border border-emerald-500/50 text-emerald-300 text-xs font-bold">✅ DÜŞÜK RİSK: Acil tehlike yok, planlı bakım önerilir.</div>`;
+        cleanText = text.replace('[RISK:DUSUK]', '');
+      }
+
+      return badge + `<div class="prose prose-invert text-sm max-w-none">${marked.parse(cleanText.trim())}</div>`;
+    }
+
+    function appendMessage(role, text, imgDataUrl = null) {
+      document.getElementById('welcomeCard')?.remove();
+      const container = document.getElementById('chatContainer');
+      const wrapper = document.createElement('div');
+      wrapper.className = `max-w-3xl mx-auto flex ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+
+      const bubble = document.createElement('div');
+      bubble.className = role === 'user'
+        ? 'bg-orange-600 text-white rounded-2xl rounded-br-sm px-4 py-3 max-w-[85%] text-sm shadow'
+        : 'bg-slate-900 border border-slate-800 text-slate-100 rounded-2xl rounded-bl-sm px-4 py-3 max-w-[92%] shadow';
+
+      if (imgDataUrl) {
+        bubble.innerHTML += `<img src="${imgDataUrl}" class="max-h-48 rounded-lg mb-2 border border-white/20" />`;
+      }
+      bubble.innerHTML += role === 'user' ? `<p class="whitespace-pre-wrap">${text}</p>` : formatAssistantMessage(text);
+
+      wrapper.appendChild(bubble);
+      container.appendChild(wrapper);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    // Geçmişi Yükle
+    chatHistory.forEach(item => appendMessage(item.role, item.text));
+
+    document.getElementById('clearBtn').onclick = () => {
+      chatHistory = [];
+      localStorage.removeItem('otousta_history');
+      location.reload();
+    };
+
+    function quickAsk(prompt) {
+      document.getElementById('userInput').value = prompt;
+      document.getElementById('chatForm').dispatchEvent(new Event('submit'));
+    }
+
+    // Gemini API İsteği
+    document.getElementById('chatForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!apiKey) { toggleModal(true); return; }
+
+      const input = document.getElementById('userInput');
+      const text = input.value.trim();
+      if (!text && !selectedImageBase64) return;
+
+      const currentImgUrl = selectedImageBase64 ? document.getElementById('previewImg').src : null;
+      const imgB64 = selectedImageBase64;
+      const imgMime = selectedImageMime;
+
+      appendMessage('user', text || 'Bu göstergeyi/parçayı analiz eder misin?', currentImgUrl);
+      input.value = '';
+      clearImage();
+
+      const sendBtn = document.getElementById('sendBtn');
+      sendBtn.disabled = true;
+      sendBtn.textContent = 'İnceleniyor...';
+
+      const parts = [{ text: text || 'Gönderilen otomobil görselini arıza açısından analiz et.' }];
+      if (imgB64) {
+        parts.push({ inline_data: { mime_type: imgMime, data: imgB64 } });
+      }
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+            contents: [{ role: 'user', parts }]
+          })
+        });
+
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+
+        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Yanıt alınamadı.';
+        appendMessage('assistant', reply);
+
+        chatHistory.push({ role: 'user', text }, { role: 'assistant', text: reply });
+        localStorage.setItem('otousta_history', JSON.stringify(chatHistory.slice(-20)));
+      } catch (err) {
+        appendMessage('assistant', `❌ **Bağlantı / API Hatası:** ${err.message}\n\nLütfen sağ üstteki **API** butonundan anahtarınızı kontrol edin.`);
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = 'Gönder';
+      }
+    });
+  </script>
+</body>
+</html>
