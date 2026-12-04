@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="OtoUsta AI" />
-  
+
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
@@ -31,7 +31,7 @@
       <img src="./icon.svg" alt="OtoUsta AI" class="w-9 h-9 rounded-xl shadow" />
       <div>
         <h1 class="font-bold text-base leading-tight">OtoUsta <span class="text-orange-500">AI</span></h1>
-        <p class="text-[11px] text-slate-400">Otomotiv Arıza & OBD-II Uzmanı</p>
+        <p class="text-[11px] text-slate-400">Yerel Otomotiv Arıza & OBD-II Modeli</p>
       </div>
     </div>
     <div class="flex items-center gap-2">
@@ -41,15 +41,12 @@
       <button id="clearBtn" title="Sohbeti Temizle" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-2.5 py-1.5 rounded-lg border border-slate-700">
         🗑️
       </button>
-      <button id="apiModalBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-700">
-        🔑 API
-      </button>
     </div>
   </header>
 
-  <!-- Çevrimdışı Uyarısı -->
-  <div id="offlineBanner" class="hidden bg-amber-600 text-white text-xs text-center py-1 font-medium">
-    ⚠️ İnternet bağlantısı yok. Geçmiş teşhisleri görüntüleyebilirsiniz.
+  <!-- Durum Bildirimi -->
+  <div id="offlineBanner" class="hidden bg-slate-800 text-slate-200 text-xs text-center py-1 font-medium border-b border-slate-700">
+    ℹ️ Çevrimdışı mod aktif: Yerel model ve geçmiş teşhisler çalışmaya devam eder.
   </div>
 
   <!-- Sohbet Alanı -->
@@ -57,7 +54,7 @@
     <div id="welcomeCard" class="max-w-xl mx-auto mt-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
       <h2 class="font-bold text-lg text-white">Aracınızda ne gibi bir belirti var?</h2>
       <p class="text-xs text-slate-400 leading-relaxed">
-        Arıza lambası ikazlarını, motor seslerini, OBD-II kodlarını (örn. P0300) yazabilir veya gösterge paneli fotoğrafı yükleyebilirsiniz.
+        Arıza lambası ikazlarını, motor seslerini, OBD-II kodlarını (örn. P0300) yazabilirsiniz. Kendi yerel modeliniz API hatası olmadan yanıt üretir.
       </p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
         <button onclick="quickAsk('P0300 rastgele tekleme arıza kodu nedir, nasıl çözülür?')" class="text-left p-3 rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/70">
@@ -79,7 +76,7 @@
   <!-- Görsel Önizleme -->
   <div id="imagePreviewBar" class="hidden px-4 py-2 bg-slate-900 border-t border-slate-800 flex items-center gap-3">
     <img id="previewImg" class="w-12 h-12 object-cover rounded-lg border border-slate-700" />
-    <span class="text-xs text-slate-300 flex-1">Fotoğraf analize hazır</span>
+    <span class="text-xs text-slate-300 flex-1">Fotoğraf eklendi (yerel model ağırlıklı olarak metin/OBD belirtilerini değerlendirir)</span>
     <button onclick="clearImage()" class="text-xs text-rose-400 hover:underline">Kaldır</button>
   </div>
 
@@ -90,7 +87,7 @@
         📷
         <input type="file" id="imageInput" accept="image/*" class="hidden" />
       </label>
-      <textarea id="userInput" rows="1" placeholder="Örn: Sabahları araç geç çalışıyor, marş basıyor ama almıyor..."
+      <textarea id="userInput" rows="1" placeholder="Örn: P0300, hararet, siyah duman, fren sesi..."
         class="flex-1 bg-slate-950 text-sm text-white placeholder-slate-500 rounded-xl px-3.5 py-3 border border-slate-800 focus:outline-none focus:border-orange-500 resize-none max-h-32"></textarea>
       <button type="submit" id="sendBtn" class="bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white font-semibold px-4 py-3 rounded-xl text-sm shrink-0">
         Gönder
@@ -98,52 +95,163 @@
     </form>
   </footer>
 
-  <!-- API Anahtarı Modalı -->
-  <div id="apiModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4">
-      <div class="flex justify-between items-center">
-        <h3 class="font-bold text-base">🔑 Gemini API Anahtarı</h3>
-        <button onclick="toggleModal(false)" class="text-slate-400 hover:text-white">✕</button>
-      </div>
-      <p class="text-xs text-slate-400">
-        Google AI Studio'dan aldığınız ücretsiz Gemini API anahtarını girin. Anahtar yalnızca tarayıcınızda (<code class="text-orange-400">localStorage</code>) saklanır.
-      </p>
-      <input type="password" id="apiKeyInput" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-orange-500" />
-      <div class="flex justify-end gap-2">
-        <button onclick="toggleModal(false)" class="px-4 py-2 text-xs rounded-lg bg-slate-800 text-slate-300">İptal</button>
-        <button onclick="saveApiKey()" class="px-4 py-2 text-xs rounded-lg bg-orange-600 hover:bg-orange-500 text-white font-semibold">Kaydet</button>
-      </div>
-    </div>
-  </div>
-
   <script>
-    // İsterseniz doğrudan kendi anahtarınızı aşağıya yazabilirsiniz (Public repo ise boş bırakın)
-    const DEFAULT_GEMINI_API_KEY = "";
+    // Kendi eğittiğin / hazırladığın model bilgi tabanı ve ağırlık kuralları
+    const YEREL_MODEL_BILGI_BANKASI = [
+      {
+        id: "p0300_tekleme",
+        risk: "[RISK:ORTA]",
+        anahtarlar: ["p0300", "tekleme", "silindir", "titreme", "rolanti"],
+        baslik: "P0300 / Ateşleme ve Silindir Teklemesi",
+        nedenler: [
+          "Aşınmış bujiler veya arızalı ateşleme bobini/kabloları",
+          "Yakıt basıncı düşüklüğü veya kirli enjektörler",
+          "Emiş manifoldu hava kaçağı veya krank/eksantrik sensörü sapması"
+        ],
+        kontroller: [
+          "Rölantide motorun düzensiz sallanıp sallanmadığını gözlemleyin",
+          "Arıza lambasının sabit mi yoksa yanıp sönerek mi yandığına bakın"
+        ],
+        cozum: "OBD canlı verisiyle hangi silindirlerin misfire saydığını kontrol edin, buji/bobin ve yakıt hattını sırayla test edin."
+      },
+      {
+        id: "hararet_yukselmesi",
+        risk: "[RISK:YUKSEK]",
+        anahtarlar: ["hararet", "100", "110", "120", "kaynama", "su eksiltme", "radyatör"],
+        baslik: "Motor Hararet Yükselmesi",
+        nedenler: [
+          "Soğutma suyu seviyesinin düşmesi veya hortum/radyatör kaçağı",
+          "Termostatın kapalı kalması veya devirdaim pompası arızası",
+          "Radyatör fanının devreye girmemesi veya fan müşürü/sigorta sorunu"
+        ],
+        kontroller: [
+          "Aracı güvenli bir yerde durdurup motoru hemen kapatmayın (fan soğutması için rölantide kısa kontrol veya usta yönlendirmesi)",
+          "Kapak kesinlikle sıcakken açılmamalıdır"
+        ],
+        cozum: "Soğutma sıvısı kaçağını, fan çalışmasını ve termostat açma sıcaklığını vakit kaybetmeden kontrol ettirin."
+      },
+      {
+        id: "siyah_duman_cekis",
+        risk: "[RISK:ORTA]",
+        anahtarlar: ["siyah duman", "duman", "çekiş", "turbo", "egr", "yakıt"],
+        baslik: "Egzozdan Siyah Duman ve Çekiş Kaybı",
+        nedenler: [
+          "Hava filtresinin tıkanması veya MAF/hava akış sensörü kirlenmesi",
+          "Turbo hortumlarında kaçak / basınç kaybı",
+          "EGR valfinin açık kalması veya enjektör işeme/püskürtme bozukluğu"
+        ],
+        kontroller: [
+          "Hava filtresinin durumunu ve turbo hortumlarında yağlanma/yırtık olup olmadığını inceleyin",
+          "Gaza basıldığında ıslık/hava kaçırma sesi gelip gelmediğini dinleyin"
+        ],
+        cozum: "Hava emiş kaçağı, EGR ve yakıt/enjektör değerlerini diagnostik cihazla kontrol ettirin."
+      },
+      {
+        id: "fren_surme_sesi",
+        risk: "[RISK:YUKSEK]",
+        anahtarlar: ["fren", "balata", "disk", "sürtme", "cıyaklama", "teker"],
+        baslik: "Fren Sisteminde Metal Sürtme / Uyarı Sesi",
+        nedenler: [
+          "Fren balatalarının tamamen bitip metal taşıyıcının diske sürtmesi",
+          "Fren kaliperinin pim/pistonunun sıkışması ve balatanın diske basılı kalması",
+          "Balata ile disk arasına taş/yabancı cisim sıkışması"
+        ],
+        kontroller: [
+          "Fren pedalında titreme, çekme veya yumuşama hissedilip hissedilmediğine dikkat edin",
+          "Jant aralarından disk yüzeyinde derin çizik/ısınma olup olmadığını kontrol edin"
+        ],
+        cozum: "Balata ve disk kalınlığını acilen ölçtürün; metal sürtmesi varsa disk hasarı büyümeden değişim yaptırın."
+      }
+    ];
 
-    const SYSTEM_PROMPT = `Sen "OtoUsta AI" adında kıdemli bir otomotiv arıza teşhis uzmanısın.
-GÖREV VE SINIRLAR:
-1. SADECE otomobil, hafif ticari araç arızaları, motor/mekanik/elektrik sorunları, OBD-II arıza kodları, gösterge ikaz lambaları ve araç bakımı hakkında konuş.
-2. Kullanıcı otomobil arızaları dışında (kodlama, yemek, sohbet, tarih, genel kültür vb.) bir soru sorarsa KESİNLİKLE cevaplama ve nazikçe: "Ben yalnızca araç arızaları, OBD-II kodları ve oto bakım konularında yardımcı olabilirim. Aracınızla ilgili bir sorun varsa memnuniyetle incelerim." de.
-3. Her arıza yanıtının EN BAŞINA mutlaka şu üç risk etiketinden birini koy:
-   - [RISK:DUSUK] (Sürüşe engel değil, planlı bakım yeterli)
-   - [RISK:ORTA] (Yakın zamanda servise gidilmeli, zorlanmamalı)
-   - [RISK:YUKSEK] (ACİL DURUM! Aracı hemen durdurun / çekici çağırın, sürüş tehlikeli)
-4. Yanıtlarını Türkçe, anlaşılır maddeler halinde (Olası Nedenler, Sürücünün Kontrol Edebilecekleri, Çözüm ve Tahmini İşlem) formatında ver.`;
+    const OTOMOTIV_IPUCLARI = [
+      "araba", "araç", "motor", "obd", "p0", "p1", "p2", "yağ", "fren", "debriyaj",
+      "vites", "akü", "marş", "şarj", "egzoz", "turbo", "lastik", "süspansiyon", "klima"
+    ];
 
-    let apiKey = localStorage.getItem('otousta_api_key') || DEFAULT_GEMINI_API_KEY;
+    function yerelOtoUstaModeli(metin, hasImage = false) {
+      const temiz = (metin || "").trim();
+      const kucuk = temiz.toLowerCase();
+
+      if (!temiz && !hasImage) {
+        return "[RISK:DUSUK]\nLütfen aracınızdaki belirtiyi veya OBD-II kodunu yazın.";
+      }
+
+      const aracIlgiliMi =
+        OTOMOTIV_IPUCLARI.some(kelime => kucuk.includes(kelime)) ||
+        YEREL_MODEL_BILGI_BANKASI.some(kural => kural.anahtarlar.some(a => kucuk.includes(a))) ||
+        hasImage;
+
+      if (!aracIlgiliMi) {
+        return "[RISK:DUSUK]\nBen yalnızca araç arızaları, OBD-II kodları ve oto bakım konularında yardımcı olabilirim. Aracınızla ilgili bir sorun varsa memnuniyetle incelerim.";
+      }
+
+      // Ağırlıklı eşleşme puanı hesapla
+      let enIyiEslesme = null;
+      let enYuksekPuan = 0;
+
+      for (const kayit of YEREL_MODEL_BILGI_BANKASI) {
+        let puan = 0;
+        for (const anahtar of kayit.anahtarlar) {
+          if (kucuk.includes(anahtar)) {
+            puan += anahtar.includes(" ") ? 3 : 2;
+          }
+        }
+        if (puan > enYuksekPuan) {
+          enYuksekPuan = puan;
+          enIyiEslesme = kayit;
+        }
+      }
+
+      if (enIyiEslesme && enYuksekPuan >= 2) {
+        const gorselNotu = hasImage
+          ? "\n- *Not:* Eklenen görsel için yerel model metin/OBD belirtilerini esas aldı; ikaz ışığı veya parça detayı varsa metinde de belirtin."
+          : "";
+
+        return `${enIyiEslesme.risk}
+### ${enIyiEslesme.baslik}
+
+**Olası Nedenler:**
+${enIyiEslesme.nedenler.map(n => `- ${n}`).join("\n")}
+
+**Sürücünün Kontrol Edebilecekleri:**
+${enIyiEslesme.kontroller.map(k => `- ${k}`).join("\n")}${gorselNotu}
+
+**Çözüm ve Tahmini İşlem:**
+- ${enIyiEslesme.cozum}`;
+      }
+
+      // Genel otomotiv fallback yanıtı
+      const yuksekAcil = ["duman", "yanık", "koku", "fren tutmuyor", "yağ lambası", "hararet"]
+        .some(w => kucuk.includes(w));
+      const riskEtiketi = yuksekAcil ? "[RISK:YUKSEK]" : "[RISK:ORTA]";
+
+      return `${riskEtiketi}
+### Genel Araç Belirti Değerlendirmesi
+
+**Olası Nedenler:**
+- Belirtilen şikayet (${temiz || "görsel girdi"}) sensör verisi sapması, mekanik aşınma veya elektrik/vakum hattı kaynaklı olabilir.
+- Kesin teşhis için araç markası/modeli, yakıt tipi (benzin/dizel/hibrit) ve varsa OBD-II arıza kodu kritik rol oynar.
+
+**Sürücünün Kontrol Edebilecekleri:**
+- Gösterge panelindeki ikaz lambalarını ve motor sesindeki değişimleri not edin.
+- Sorunun yalnızca soğuk motorda, hızlanmada veya belirli devirde mi ortaya çıktığını gözlemleyin.
+
+**Çözüm ve Tahmini İşlem:**
+- OBD-II arıza taraması yaptırıp ilgili alt sistemi uzman ustaya kontrol ettirin; isterseniz araç marka/modeli ve OBD kodunu yazarak yerel modeli genişletebilirsiniz.`;
+    }
+
     let chatHistory = JSON.parse(localStorage.getItem('otousta_history') || '[]');
     let selectedImageBase64 = null;
     let selectedImageMime = null;
     let deferredPrompt = null;
 
-    // Service Worker Kaydı (GitHub Pages PWA)
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW hatası:', err));
       });
     }
 
-    // PWA Yükleme Butonu
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
@@ -158,7 +266,6 @@ GÖREV VE SINIRLAR:
       document.getElementById('installBtn').classList.add('hidden');
     });
 
-    // Çevrimdışı Kontrolü
     function updateOnlineStatus() {
       document.getElementById('offlineBanner').classList.toggle('hidden', navigator.onLine);
     }
@@ -166,20 +273,6 @@ GÖREV VE SINIRLAR:
     window.addEventListener('offline', updateOnlineStatus);
     updateOnlineStatus();
 
-    // Modal Kontrolleri
-    function toggleModal(show) {
-      document.getElementById('apiModal').classList.toggle('hidden', !show);
-      if (show) document.getElementById('apiKeyInput').value = apiKey;
-    }
-    document.getElementById('apiModalBtn').onclick = () => toggleModal(true);
-
-    function saveApiKey() {
-      apiKey = document.getElementById('apiKeyInput').value.trim();
-      localStorage.setItem('otousta_api_key', apiKey);
-      toggleModal(false);
-    }
-
-    // Görsel Seçimi
     document.getElementById('imageInput').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -200,7 +293,6 @@ GÖREV VE SINIRLAR:
       document.getElementById('imagePreviewBar').classList.add('hidden');
     }
 
-    // Risk Rozeti Ayrıştırıcı
     function formatAssistantMessage(text) {
       let badge = '';
       let cleanText = text;
@@ -240,7 +332,6 @@ GÖREV VE SINIRLAR:
       container.scrollTop = container.scrollHeight;
     }
 
-    // Geçmişi Yükle
     chatHistory.forEach(item => appendMessage(item.role, item.text));
 
     document.getElementById('clearBtn').onclick = () => {
@@ -254,20 +345,18 @@ GÖREV VE SINIRLAR:
       document.getElementById('chatForm').dispatchEvent(new Event('submit'));
     }
 
-    // Gemini API İsteği
-    document.getElementById('chatForm').addEventListener('submit', async (e) => {
+    // Yerel Model Çalıştırma (Dış API Key Gerektirmez)
+    document.getElementById('chatForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      if (!apiKey) { toggleModal(true); return; }
 
       const input = document.getElementById('userInput');
       const text = input.value.trim();
-      if (!text && !selectedImageBase64) return;
+      const hasImage = Boolean(selectedImageBase64);
+      if (!text && !hasImage) return;
 
-      const currentImgUrl = selectedImageBase64 ? document.getElementById('previewImg').src : null;
-      const imgB64 = selectedImageBase64;
-      const imgMime = selectedImageMime;
-
+      const currentImgUrl = hasImage ? document.getElementById('previewImg').src : null;
       appendMessage('user', text || 'Bu göstergeyi/parçayı analiz eder misin?', currentImgUrl);
+
       input.value = '';
       clearImage();
 
@@ -275,31 +364,17 @@ GÖREV VE SINIRLAR:
       sendBtn.disabled = true;
       sendBtn.textContent = 'İnceleniyor...';
 
-      const parts = [{ text: text || 'Gönderilen otomobil görselini arıza açısından analiz et.' }];
-      if (imgB64) {
-        parts.push({ inline_data: { mime_type: imgMime, data: imgB64 } });
-      }
-
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
-            contents: [{ role: 'user', parts }]
-          })
-        });
-
-        const data = await res.json();
-        if (data.error) throw new Error(data.error.message);
-
-        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Yanıt alınamadı.';
+        const reply = yerelOtoUstaModeli(text, hasImage);
         appendMessage('assistant', reply);
 
-        chatHistory.push({ role: 'user', text }, { role: 'assistant', text: reply });
+        chatHistory.push(
+          { role: 'user', text: text || 'Görsel analizi' },
+          { role: 'assistant', text: reply }
+        );
         localStorage.setItem('otousta_history', JSON.stringify(chatHistory.slice(-20)));
       } catch (err) {
-        appendMessage('assistant', `❌ **Bağlantı / API Hatası:** ${err.message}\n\nLütfen sağ üstteki **API** butonundan anahtarınızı kontrol edin.`);
+        appendMessage('assistant', `[RISK:DUSUK]\nYerel model çalıştırılırken beklenmeyen bir hata oluştu: ${err.message}`);
       } finally {
         sendBtn.disabled = false;
         sendBtn.textContent = 'Gönder';
